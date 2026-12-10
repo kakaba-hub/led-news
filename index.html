@@ -89,11 +89,15 @@ html, body {
 .headline {
   color: #fff;
   font-size: 33px;
-  line-height: 1.25;
+  line-height: 1.2;
   font-weight: 900;
-  word-break: keep-all;
+
+  white-space: nowrap;
   overflow: hidden;
-  max-height: 78px;
+  text-overflow: clip;
+
+  width: 100%;
+  max-height: 45px;
 }
 
 /* 뉴스 구분선 */
@@ -319,7 +323,25 @@ function getNews() {
 }
 
 /* 중앙 뉴스 */
+ 
+function fitHeadline() {
 
+  var el = document.getElementById("headline");
+
+  var size = 33;
+
+  el.style.fontSize = size + "px";
+
+  while (
+    el.scrollWidth > el.clientWidth &&
+    size > 21
+  ) {
+    size--;
+    el.style.fontSize = size + "px";
+  }
+
+}
+ 
 function updateMain() {
 
   if (items.length === 0) return;
@@ -331,7 +353,9 @@ function updateMain() {
 
   document.getElementById("category").textContent =
     "● 주요 헤드라인";
-
+ 
+  fitHeadline();
+ 
   index++;
 
   if (index >= items.length) {
@@ -367,7 +391,7 @@ function updateTicker() {
   void track.offsetWidth;
 
   track.style.animation =
-    "move 55s linear infinite";
+    "move 100s linear infinite";
 
 }
 
