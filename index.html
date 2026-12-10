@@ -366,6 +366,7 @@ function updateMain() {
 
 /* 하단 경제 / 스포츠 */
 
+
 function updateTicker() {
 
   var data =
@@ -375,17 +376,17 @@ function updateTicker() {
 
   if (!data.length) return;
 
+  // 표시할 뉴스는 최대 5개
+  var limitedData = data.slice(0, 5);
+
   var text = "";
 
-  for (var i = 0; i < data.length; i++) {
-    text += data[i] + "     ◆     ";
+  for (var i = 0; i < limitedData.length; i++) {
+    text += limitedData[i] + "     ◆     ";
   }
 
-  document.getElementById("ticker1").textContent =
-    text;
-
-  document.getElementById("ticker2").textContent =
-    text;
+  document.getElementById("ticker1").textContent = text;
+  document.getElementById("ticker2").textContent = text;
 
   var label = document.getElementById("tickerLabel");
 
@@ -407,8 +408,7 @@ function updateTicker() {
 
   void track.offsetWidth;
 
-  track.style.animation =
-    "move 100s linear infinite";
+  track.style.animation = "move 180s linear infinite";
 
 }
 
@@ -449,7 +449,7 @@ setInterval(clockUpdate, 1000);
 
 setInterval(updateMain, 10000);
 
-setInterval(switchCategory, 20000);
+setInterval(switchCategory, 30000);
 
 setInterval(getNews, 300000);
 
