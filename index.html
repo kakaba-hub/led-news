@@ -1,0 +1,388 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+ content="width=960, initial-scale=1">
+
+<title>HIDDEN NEWS LED</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 960px;
+  height: 200px;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  font-family: "Malgun Gothic", Arial, sans-serif;
+}
+
+#screen {
+  width: 960px;
+  height: 200px;
+  background: #000;
+  overflow: hidden;
+}
+
+/* 상단 뉴스 바 */
+
+.top {
+  height: 38px;
+  background: #151515;
+  border-bottom: 2px solid #e52332;
+  display: flex;
+  align-items: center;
+  padding: 0 15px;
+  justify-content: space-between;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-box {
+  background: #e52332;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 900;
+  padding: 4px 12px;
+}
+
+.logo-text {
+  font-size: 17px;
+  font-weight: 900;
+  color: #fff;
+}
+
+.clock {
+  color: #ffdb45;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+/* 메인 헤드라인 */
+
+.main {
+  height: 102px;
+  padding: 9px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.category {
+  color: #ffda42;
+  font-size: 18px;
+  font-weight: 900;
+  margin-bottom: 5px;
+}
+
+.headline {
+  color: #fff;
+  font-size: 33px;
+  line-height: 1.25;
+  font-weight: 900;
+  word-break: keep-all;
+  overflow: hidden;
+  max-height: 78px;
+}
+
+/* 뉴스 구분선 */
+
+.middle {
+  height: 3px;
+  background: #e52332;
+}
+
+/* 하단 티커 */
+
+.bottom {
+  height: 57px;
+  display: flex;
+  align-items: center;
+  background: #000;
+  overflow: hidden;
+}
+
+.label {
+  height: 57px;
+  width: 125px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e52332;
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.ticker-window {
+  height: 57px;
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.ticker-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  white-space: nowrap;
+  animation: move 55s linear infinite;
+}
+
+.ticker-item {
+  color: #fff;
+  font-size: 22px;
+  font-weight: 900;
+  padding-right: 70px;
+}
+
+.dot {
+  color: #ffdb45;
+}
+
+@keyframes move {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="screen">
+
+  <!-- 상단 -->
+
+  <div class="top">
+
+    <div class="logo">
+      <div class="logo-box">NEWS</div>
+      <div class="logo-text">
+        실시간 주요뉴스
+      </div>
+    </div>
+
+    <div class="clock" id="clock">
+      LIVE 00:00:00
+    </div>
+
+  </div>
+
+  <!-- 중앙 메인 뉴스 -->
+
+  <div class="main">
+
+    <div class="category" id="category">
+      ● 주요 헤드라인
+    </div>
+
+    <div class="headline" id="headline">
+      국내외 주요 뉴스 정보를 불러오고 있습니다.
+    </div>
+
+  </div>
+
+  <div class="middle"></div>
+
+  <!-- 하단 뉴스 티커 -->
+
+  <div class="bottom">
+
+    <div class="label">
+      HEADLINE
+    </div>
+
+    <div class="ticker-window">
+
+      <div class="ticker-track" id="track">
+
+        <span class="ticker-item" id="ticker1">
+          뉴스 정보를 불러오는 중입니다.
+        </span>
+
+        <span class="ticker-item" id="ticker2">
+          뉴스 정보를 불러오는 중입니다.
+        </span>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+
+/* 뉴스 RSS */
+
+var RSS =
+"https://news.google.com/rss/search?q=대한민국+OR+한국&hl=ko&gl=KR&ceid=KR:ko";
+
+var items = [];
+var index = 0;
+
+/* 시계 */
+
+function clockUpdate() {
+
+  var now = new Date();
+
+  var time = now.toLocaleTimeString(
+    "ko-KR",
+    {
+      timeZone: "Asia/Seoul",
+      hour12: false
+    }
+  );
+
+  document.getElementById("clock").innerHTML =
+    "LIVE  " + time;
+
+}
+
+/* 뉴스 수집 */
+
+function getNews() {
+
+  var url =
+  "https://api.rss2json.com/v1/api.json?rss_url="
+  + encodeURIComponent(RSS);
+
+  var xhr = new XMLHttpRequest();
+
+  xhr.open("GET", url, true);
+  xhr.timeout = 15000;
+
+  xhr.onreadystatechange = function() {
+
+    if (xhr.readyState !== 4) return;
+
+    if (xhr.status === 200) {
+
+      try {
+
+        var result = JSON.parse(xhr.responseText);
+
+        if (
+          result.status === "ok" &&
+          result.items &&
+          result.items.length > 0
+        ) {
+
+          items = result.items.slice(0, 20);
+
+          index = 0;
+
+          updateMain();
+          updateTicker();
+
+        }
+
+      } catch(e) {
+
+        console.log("뉴스 파싱 오류");
+
+      }
+
+    }
+
+  };
+
+  xhr.onerror = function() {
+    console.log("뉴스 연결 오류");
+  };
+
+  xhr.ontimeout = function() {
+    console.log("뉴스 시간 초과");
+  };
+
+  xhr.send();
+
+}
+
+/* 중앙 뉴스 */
+
+function updateMain() {
+
+  if (items.length === 0) return;
+
+  var news = items[index];
+
+  document.getElementById("headline").textContent =
+    news.title;
+
+  document.getElementById("category").textContent =
+    "● 주요 헤드라인";
+
+  index++;
+
+  if (index >= items.length) {
+    index = 0;
+  }
+
+}
+
+/* 하단 뉴스 흐름 */
+
+function updateTicker() {
+
+  if (items.length === 0) return;
+
+  var text = "";
+
+  for (var i = 0; i < items.length; i++) {
+
+    text += items[i].title + "     ◆     ";
+
+  }
+
+  document.getElementById("ticker1").textContent =
+    text;
+
+  document.getElementById("ticker2").textContent =
+    text;
+
+  var track = document.getElementById("track");
+
+  track.style.animation = "none";
+
+  void track.offsetWidth;
+
+  track.style.animation =
+    "move 55s linear infinite";
+
+}
+
+/* 실행 */
+
+clockUpdate();
+getNews();
+
+setInterval(clockUpdate, 1000);
+
+setInterval(updateMain, 10000);
+
+setInterval(getNews, 300000);
+
+</script>
+
+</body>
+</html>
