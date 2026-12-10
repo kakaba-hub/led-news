@@ -227,6 +227,7 @@ function clockUpdate() {
 
 /* 뉴스 수집 */
 
+
 function getNews() {
 
   var xhr = new XMLHttpRequest();
@@ -245,30 +246,61 @@ function getNews() {
 
       var data = JSON.parse(xhr.responseText);
 
-      if (data.status !== "ok") return;
+      console.log("Worker 응답:", data);
 
-      if (data.main && data.main.length > 0) {
-        mainItems = data.main;
+      // RSS 객체들을 실제 뉴스 제목 배열로 변환
+      function extractTitles(groups) {
+
+        var titles = [];
+
+        if (!groups || !Array.isArray(groups)) {
+          return titles;
+        }
+
+        for (var i = 0; i < groups.length; i++) {
+
+          if (
+            groups[i].titles &&
+            Array.isArray(groups[i].titles)
+          ) {
+
+            titles = titles.concat(groups[i].titles);
+
+          }
+
+        }
+
+        return titles;
+      }
+
+      var newMain = extractTitles(data.main);
+      var newEconomy = extractTitles(data.economy);
+      var newSports = extractTitles(data.sports);
+
+      // 새 뉴스가 있을 때만 기존 데이터 교체
+      if (newMain.length > 0) {
+        mainItems = newMain;
         index = 0;
         updateMain();
       }
 
-      if (data.economy && data.economy.length > 0) {
-        economyItems = data.economy;
+      if (newEconomy.length > 0) {
+        economyItems = newEconomy;
       }
 
-      if (data.sports && data.sports.length > 0) {
-        sportsItems = data.sports;
+      if (newSports.length > 0) {
+        sportsItems = newSports;
       }
 
-      if (!tickerReady) {
-        updateTicker();
-        tickerReady = true;
-      }
+      updateTicker();
+
+      console.log("메인 뉴스:", mainItems.length);
+      console.log("경제 뉴스:", economyItems.length);
+      console.log("스포츠 뉴스:", sportsItems.length);
 
     } catch(e) {
 
-      console.log("뉴스 데이터 처리 오류:", e);
+      console.log("뉴스 처리 오류:", e);
 
     }
 
@@ -285,7 +317,6 @@ function getNews() {
   xhr.send();
 
 }
-
 
 /* 메인 제목 크기 자동 조절 */
 
