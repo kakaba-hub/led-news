@@ -119,14 +119,19 @@ html, body {
 
 .label {
   height: 57px;
-  width: 125px;
+  width: 145px;
   flex-shrink: 0;
+
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #e52332;
-  font-size: 19px;
+
+  background: #1769aa;
+  color: #fff;
+
+  font-size: 18px;
   font-weight: 900;
+  letter-spacing: 1px;
 }
 
 .ticker-window {
@@ -207,29 +212,29 @@ html, body {
 
   <!-- 하단 뉴스 티커 -->
 
-  <div class="bottom">
-
-    <div class="label">
-      HEADLINE
-    </div>
-
-    <div class="ticker-window">
-
-      <div class="ticker-track" id="track">
-
-        <span class="ticker-item" id="ticker1">
-          뉴스 정보를 불러오는 중입니다.
-        </span>
-
-        <span class="ticker-item" id="ticker2">
-          뉴스 정보를 불러오는 중입니다.
-        </span>
-
-      </div>
-
-    </div>
-
-  </div>
+ <div class="bottom">
+ 
+   <div class="label" id="tickerLabel">
+     ECONOMY
+   </div>
+ 
+   <div class="ticker-window">
+ 
+     <div class="ticker-track" id="track">
+ 
+       <span class="ticker-item" id="ticker1">
+         경제 뉴스를 불러오는 중입니다.
+       </span>
+ 
+       <span class="ticker-item" id="ticker2">
+         경제 뉴스를 불러오는 중입니다.
+       </span>
+ 
+     </div>
+ 
+   </div>
+ 
+ </div>
 
 </div>
 
@@ -237,11 +242,21 @@ html, body {
 
 /* 뉴스 RSS */
 
-var RSS =
-"https://news.google.com/rss/search?q=대한민국+OR+한국&hl=ko&gl=KR&ceid=KR:ko";
+var MAIN_RSS =
+"https://news.google.com/rss/search?q=정치+OR+사회+OR+국제+OR+대한민국&hl=ko&gl=KR&ceid=KR:ko";
 
-var items = [];
+var ECONOMY_RSS =
+"https://news.google.com/rss/search?q=경제+OR+증시+OR+환율+OR+금리&hl=ko&gl=KR&ceid=KR:ko";
+
+var SPORTS_RSS =
+"https://news.google.com/rss/search?q=스포츠+OR+축구+OR+야구+OR+농구&hl=ko&gl=KR&ceid=KR:ko";
+
+var mainItems = [];
+var economyItems = [];
+var sportsItems = [];
+
 var index = 0;
+var currentCategory = "economy";
 
 /* 시계 */
 
@@ -266,59 +281,64 @@ function clockUpdate() {
 
 function getNews() {
 
-  var url =
-  "https://api.rss2json.com/v1/api.json?rss_url="
-  + encodeURIComponent(RSS);
+  function fetchRSS(url, callback) {
 
-  var xhr = new XMLHttpRequest();
+    var api =
+    "https://api.rss2json.com/v1/api.json?rss_url="
+    + encodeURIComponent(url);
 
-  xhr.open("GET", url, true);
-  xhr.timeout = 15000;
+    var xhr = new XMLHttpRequest();
 
-  xhr.onreadystatechange = function() {
+    xhr.open("GET", api, true);
+    xhr.timeout = 15000;
 
-    if (xhr.readyState !== 4) return;
+    xhr.onreadystatechange = function() {
 
-    if (xhr.status === 200) {
+      if (xhr.readyState !== 4) return;
 
-      try {
+      if (xhr.status === 200) {
 
-        var result = JSON.parse(xhr.responseText);
+        try {
 
-        if (
-          result.status === "ok" &&
-          result.items &&
-          result.items.length > 0
-        ) {
+          var result = JSON.parse(xhr.responseText);
 
-          items = result.items.slice(0, 20);
+          if (
+            result.status === "ok" &&
+            result.items &&
+            result.items.length > 0
+          ) {
+            callback(result.items);
+          }
 
-          index = 0;
-
-          updateMain();
-          updateTicker();
-
+        } catch(e) {
+          console.log("뉴스 데이터 오류");
         }
-
-      } catch(e) {
-
-        console.log("뉴스 파싱 오류");
 
       }
 
-    }
+    };
 
-  };
+    xhr.onerror = function() {};
+    xhr.ontimeout = function() {};
 
-  xhr.onerror = function() {
-    console.log("뉴스 연결 오류");
-  };
+    xhr.send();
+  }
 
-  xhr.ontimeout = function() {
-    console.log("뉴스 시간 초과");
-  };
+  fetchRSS(MAIN_RSS, function(data) {
+    mainItems = data.slice(0, 20);
+    index = 0;
+    updateMain();
+  });
 
-  xhr.send();
+  fetchRSS(ECONOMY_RSS, function(data) {
+    economyItems = data.slice(0, 30);
+    updateTicker();
+  });
+
+  fetchRSS(SPORTS_RSS, function(data) {
+    sportsItems = data.slice(0, 30);
+    updateTicker();
+  });
 
 }
 
@@ -344,21 +364,21 @@ function fitHeadline() {
  
 function updateMain() {
 
-  if (items.length === 0) return;
+  if (mainItems.length === 0) return;
 
-  var news = items[index];
+  var news = mainItems[index];
 
   document.getElementById("headline").textContent =
     news.title;
 
   document.getElementById("category").textContent =
     "● 주요 헤드라인";
- 
+
   fitHeadline();
- 
+
   index++;
 
-  if (index >= items.length) {
+  if (index >= mainItems.length) {
     index = 0;
   }
 
@@ -368,21 +388,35 @@ function updateMain() {
 
 function updateTicker() {
 
-  if (items.length === 0) return;
+  var data =
+    currentCategory === "economy"
+    ? economyItems
+    : sportsItems;
+
+  if (data.length === 0) return;
 
   var text = "";
 
-  for (var i = 0; i < items.length; i++) {
-
-    text += items[i].title + "     ◆     ";
-
+  for (var i = 0; i < data.length; i++) {
+    text += data[i].title + "     ◆     ";
   }
 
-  document.getElementById("ticker1").textContent =
-    text;
+  document.getElementById("ticker1").textContent = text;
+  document.getElementById("ticker2").textContent = text;
 
-  document.getElementById("ticker2").textContent =
-    text;
+  var label = document.getElementById("tickerLabel");
+
+  if (currentCategory === "economy") {
+
+    label.textContent = "ECONOMY";
+    label.style.background = "#1769aa";
+
+  } else {
+
+    label.textContent = "SPORTS";
+    label.style.background = "#16834a";
+
+  }
 
   var track = document.getElementById("track");
 
@@ -390,8 +424,18 @@ function updateTicker() {
 
   void track.offsetWidth;
 
-  track.style.animation =
-    "move 100s linear infinite";
+  track.style.animation = "move 100s linear infinite";
+
+}
+
+function switchCategory() {
+
+  currentCategory =
+    currentCategory === "economy"
+    ? "sports"
+    : "economy";
+
+  updateTicker();
 
 }
 
@@ -405,6 +449,9 @@ setInterval(clockUpdate, 1000);
 setInterval(updateMain, 10000);
 
 setInterval(getNews, 300000);
+
+// 20초마다 경제 / 스포츠 교체
+setInterval(switchCategory, 20000);
 
 </script>
 
