@@ -204,6 +204,35 @@ var currentCategory = "economy";
 
 var tickerReady = false;
 
+  // 재생 위치 저장
+var STORAGE_KEY = "hidden_news_player_v1";
+
+function loadPosition(key) {
+  try {
+    return parseInt(localStorage.getItem(key) || "0", 10) || 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+function savePosition(key, value) {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch (e) {
+    console.log("저장 실패:", e);
+  }
+}
+
+// 최초 실행 시 이전 위치 복구
+var mainInitialized = false;
+
+var index = 0;
+
+var tickerOffsets = {
+  economy: loadPosition("hidden_news_economy"),
+  sports: loadPosition("hidden_news_sports")
+};
+
 
 /* 시계 */
 
@@ -279,9 +308,17 @@ function getNews() {
 
       // 새 뉴스가 있을 때만 기존 데이터 교체
       if (newMain.length > 0) {
-        mainItems = newMain;
-        index = 0;
-        updateMain();
+          mainItems = newMain;
+      
+          if (!mainInitialized) {
+              index = loadPosition(STORAGE_KEY + "_main");
+              index = index % mainItems.length;
+              mainInitialized = true;
+          } else {
+              index = index % mainItems.length;
+          }
+      
+          updateMain();
       }
 
       if (newEconomy.length > 0) {
@@ -292,7 +329,7 @@ function getNews() {
         sportsItems = newSports;
       }
 
-      updateTicker();
+      updateTicker(false);
 
       console.log("메인 뉴스:", mainItems.length);
       console.log("경제 뉴스:", economyItems.length);
@@ -361,13 +398,16 @@ function updateMain() {
     index = 0;
   }
 
+  // 다음 실행을 위해 위치 저장
+  savePosition(STORAGE_KEY + "_main", index);
+
 }
 
 
 /* 하단 경제 / 스포츠 */
 
 
-function updateTicker() {
+function updateTicker(advance) {
 
   var data =
     currentCategory === "economy"
@@ -376,14 +416,22 @@ function updateTicker() {
 
   if (!data.length) return;
 
-  // 표시할 뉴스는 최대 5개
-  var limitedData = data.slice(0, 5);
+  var key = "hidden_news_" + currentCategory;
 
-  var text = "";
+  var offset = tickerOffsets[currentCategory] || 0;
 
-  for (var i = 0; i < limitedData.length; i++) {
-    text += limitedData[i] + "     ◆     ";
+  offset = offset % data.length;
+
+  // 이전에 표시한 뉴스 다음부터 5개 추출
+  var limitedData = [];
+
+  for (var i = 0; i < Math.min(5, data.length); i++) {
+    limitedData.push(
+      data[(offset + i) % data.length]
+    );
   }
+
+  var text = limitedData.join("     ◆     ") + "     ◆     ";
 
   document.getElementById("ticker1").textContent = text;
   document.getElementById("ticker2").textContent = text;
@@ -391,25 +439,26 @@ function updateTicker() {
   var label = document.getElementById("tickerLabel");
 
   if (currentCategory === "economy") {
-
     label.textContent = "ECONOMY";
     label.style.background = "#1769aa";
-
   } else {
-
     label.textContent = "SPORTS";
     label.style.background = "#16834a";
-
   }
 
   var track = document.getElementById("track");
 
   track.style.animation = "none";
-
   void track.offsetWidth;
-
   track.style.animation = "move 100s linear infinite";
 
+  // 다음 5개 묶음을 위해 위치 저장
+  if (advance) {
+    tickerOffsets[currentCategory] =
+      (offset + limitedData.length) % data.length;
+
+    savePosition(key, tickerOffsets[currentCategory]);
+  }
 }
 
 
@@ -432,7 +481,7 @@ function switchCategory() {
     ? "sports"
     : "economy";
 
-  updateTicker();
+  updateTicker(true);
 
 }
 
