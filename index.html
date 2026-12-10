@@ -3,9 +3,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport"
- content="width=960, initial-scale=1">
-
+<meta name="viewport" content="width=960, initial-scale=1">
 <title>HIDDEN NEWS LED</title>
 
 <style>
@@ -27,11 +25,9 @@ html, body {
 #screen {
   width: 960px;
   height: 200px;
-  background: #000;
   overflow: hidden;
+  background: #000;
 }
-
-/* 상단 뉴스 바 */
 
 .top {
   height: 38px;
@@ -39,8 +35,8 @@ html, body {
   border-bottom: 2px solid #e52332;
   display: flex;
   align-items: center;
-  padding: 0 15px;
   justify-content: space-between;
+  padding: 0 15px;
 }
 
 .logo {
@@ -60,7 +56,6 @@ html, body {
 .logo-text {
   font-size: 17px;
   font-weight: 900;
-  color: #fff;
 }
 
 .clock {
@@ -68,8 +63,6 @@ html, body {
   font-size: 16px;
   font-weight: bold;
 }
-
-/* 메인 헤드라인 */
 
 .main {
   height: 102px;
@@ -91,23 +84,16 @@ html, body {
   font-size: 33px;
   line-height: 1.2;
   font-weight: 900;
-
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: clip;
-
   width: 100%;
   max-height: 45px;
 }
-
-/* 뉴스 구분선 */
 
 .middle {
   height: 3px;
   background: #e52332;
 }
-
-/* 하단 티커 */
 
 .bottom {
   height: 57px;
@@ -121,14 +107,11 @@ html, body {
   height: 57px;
   width: 145px;
   flex-shrink: 0;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   background: #1769aa;
   color: #fff;
-
   font-size: 18px;
   font-weight: 900;
   letter-spacing: 1px;
@@ -147,7 +130,7 @@ html, body {
   align-items: center;
   width: max-content;
   white-space: nowrap;
-  animation: move 55s linear infinite;
+  animation: move 100s linear infinite;
 }
 
 .ticker-item {
@@ -157,19 +140,10 @@ html, body {
   padding-right: 70px;
 }
 
-.dot {
-  color: #ffdb45;
-}
-
 @keyframes move {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
-
 </style>
 </head>
 
@@ -177,79 +151,49 @@ html, body {
 
 <div id="screen">
 
-  <!-- 상단 -->
-
   <div class="top">
-
     <div class="logo">
       <div class="logo-box">NEWS</div>
-      <div class="logo-text">
-        실시간 주요뉴스
-      </div>
+      <div class="logo-text">실시간 주요뉴스</div>
     </div>
-
-    <div class="clock" id="clock">
-      LIVE 00:00:00
-    </div>
-
+    <div class="clock" id="clock">LIVE 00:00:00</div>
   </div>
 
-  <!-- 중앙 메인 뉴스 -->
-
   <div class="main">
-
     <div class="category" id="category">
       ● 주요 헤드라인
     </div>
 
     <div class="headline" id="headline">
-      국내외 주요 뉴스 정보를 불러오고 있습니다.
+      뉴스를 불러오는 중입니다.
     </div>
-
   </div>
 
   <div class="middle"></div>
 
-  <!-- 하단 뉴스 티커 -->
+  <div class="bottom">
+    <div class="label" id="tickerLabel">
+      ECONOMY
+    </div>
 
- <div class="bottom">
- 
-   <div class="label" id="tickerLabel">
-     ECONOMY
-   </div>
- 
-   <div class="ticker-window">
- 
-     <div class="ticker-track" id="track">
- 
-       <span class="ticker-item" id="ticker1">
-         경제 뉴스를 불러오는 중입니다.
-       </span>
- 
-       <span class="ticker-item" id="ticker2">
-         경제 뉴스를 불러오는 중입니다.
-       </span>
- 
-     </div>
- 
-   </div>
- 
- </div>
+    <div class="ticker-window">
+      <div class="ticker-track" id="track">
+        <span class="ticker-item" id="ticker1">
+          경제 뉴스를 불러오는 중입니다.
+        </span>
+        <span class="ticker-item" id="ticker2">
+          경제 뉴스를 불러오는 중입니다.
+        </span>
+      </div>
+    </div>
+  </div>
 
 </div>
 
 <script>
 
-/* 뉴스 RSS */
-
-var MAIN_RSS =
-"https://news.google.com/rss/search?q=정치+OR+사회+OR+국제+OR+대한민국&hl=ko&gl=KR&ceid=KR:ko";
-
-var ECONOMY_RSS =
-"https://news.google.com/rss/search?q=경제+OR+증시+OR+환율+OR+금리&hl=ko&gl=KR&ceid=KR:ko";
-
-var SPORTS_RSS =
-"https://news.google.com/rss/search?q=스포츠+OR+축구+OR+야구+OR+농구&hl=ko&gl=KR&ceid=KR:ko";
+var WORKER_URL =
+"https://hidden-news.gokyungbae.workers.dev/api/news";
 
 var mainItems = [];
 var economyItems = [];
@@ -257,6 +201,9 @@ var sportsItems = [];
 
 var index = 0;
 var currentCategory = "economy";
+
+var tickerReady = false;
+
 
 /* 시계 */
 
@@ -272,78 +219,76 @@ function clockUpdate() {
     }
   );
 
-  document.getElementById("clock").innerHTML =
-    "LIVE  " + time;
+  document.getElementById("clock").textContent =
+    "LIVE " + time;
 
 }
+
 
 /* 뉴스 수집 */
 
 function getNews() {
 
-  function fetchRSS(url, callback) {
+  var xhr = new XMLHttpRequest();
 
-    var api =
-    "https://api.rss2json.com/v1/api.json?rss_url="
-    + encodeURIComponent(url);
+  xhr.open("GET", WORKER_URL, true);
+  xhr.timeout = 20000;
 
-    var xhr = new XMLHttpRequest();
+  xhr.onload = function() {
 
-    xhr.open("GET", api, true);
-    xhr.timeout = 15000;
+    if (xhr.status !== 200) {
+      console.log("뉴스 서버 오류:", xhr.status);
+      return;
+    }
 
-    xhr.onreadystatechange = function() {
+    try {
 
-      if (xhr.readyState !== 4) return;
+      var data = JSON.parse(xhr.responseText);
 
-      if (xhr.status === 200) {
+      if (data.status !== "ok") return;
 
-        try {
-
-          var result = JSON.parse(xhr.responseText);
-
-          if (
-            result.status === "ok" &&
-            result.items &&
-            result.items.length > 0
-          ) {
-            callback(result.items);
-          }
-
-        } catch(e) {
-          console.log("뉴스 데이터 오류");
-        }
-
+      if (data.main && data.main.length > 0) {
+        mainItems = data.main;
+        index = 0;
+        updateMain();
       }
 
-    };
+      if (data.economy && data.economy.length > 0) {
+        economyItems = data.economy;
+      }
 
-    xhr.onerror = function() {};
-    xhr.ontimeout = function() {};
+      if (data.sports && data.sports.length > 0) {
+        sportsItems = data.sports;
+      }
 
-    xhr.send();
-  }
+      if (!tickerReady) {
+        updateTicker();
+        tickerReady = true;
+      }
 
-  fetchRSS(MAIN_RSS, function(data) {
-    mainItems = data.slice(0, 20);
-    index = 0;
-    updateMain();
-  });
+    } catch(e) {
 
-  fetchRSS(ECONOMY_RSS, function(data) {
-    economyItems = data.slice(0, 30);
-    updateTicker();
-  });
+      console.log("뉴스 데이터 처리 오류:", e);
 
-  fetchRSS(SPORTS_RSS, function(data) {
-    sportsItems = data.slice(0, 30);
-    updateTicker();
-  });
+    }
+
+  };
+
+  xhr.onerror = function() {
+    console.log("뉴스 서버 연결 실패");
+  };
+
+  xhr.ontimeout = function() {
+    console.log("뉴스 응답 시간 초과");
+  };
+
+  xhr.send();
 
 }
 
-/* 중앙 뉴스 */
- 
+
+/* 메인 제목 크기 자동 조절 */
+
 function fitHeadline() {
 
   var el = document.getElementById("headline");
@@ -356,20 +301,23 @@ function fitHeadline() {
     el.scrollWidth > el.clientWidth &&
     size > 21
   ) {
+
     size--;
     el.style.fontSize = size + "px";
+
   }
 
 }
- 
+
+
+/* 중앙 주요 뉴스 */
+
 function updateMain() {
 
-  if (mainItems.length === 0) return;
-
-  var news = mainItems[index];
+  if (!mainItems.length) return;
 
   document.getElementById("headline").textContent =
-    news.title;
+    mainItems[index];
 
   document.getElementById("category").textContent =
     "● 주요 헤드라인";
@@ -384,7 +332,8 @@ function updateMain() {
 
 }
 
-/* 하단 뉴스 흐름 */
+
+/* 하단 경제 / 스포츠 */
 
 function updateTicker() {
 
@@ -393,16 +342,19 @@ function updateTicker() {
     ? economyItems
     : sportsItems;
 
-  if (data.length === 0) return;
+  if (!data.length) return;
 
   var text = "";
 
   for (var i = 0; i < data.length; i++) {
-    text += data[i].title + "     ◆     ";
+    text += data[i] + "     ◆     ";
   }
 
-  document.getElementById("ticker1").textContent = text;
-  document.getElementById("ticker2").textContent = text;
+  document.getElementById("ticker1").textContent =
+    text;
+
+  document.getElementById("ticker2").textContent =
+    text;
 
   var label = document.getElementById("tickerLabel");
 
@@ -424,11 +376,25 @@ function updateTicker() {
 
   void track.offsetWidth;
 
-  track.style.animation = "move 100s linear infinite";
+  track.style.animation =
+    "move 100s linear infinite";
 
 }
 
+
+/* 카테고리 전환 */
+
 function switchCategory() {
+
+  if (!economyItems.length && !sportsItems.length) return;
+
+  if (currentCategory === "economy" && !sportsItems.length) {
+    return;
+  }
+
+  if (currentCategory === "sports" && !economyItems.length) {
+    return;
+  }
 
   currentCategory =
     currentCategory === "economy"
@@ -439,19 +405,22 @@ function switchCategory() {
 
 }
 
-/* 실행 */
+
+/* 최초 실행 */
 
 clockUpdate();
 getNews();
+
+
+/* 자동 실행 */
 
 setInterval(clockUpdate, 1000);
 
 setInterval(updateMain, 10000);
 
-setInterval(getNews, 300000);
-
-// 20초마다 경제 / 스포츠 교체
 setInterval(switchCategory, 20000);
+
+setInterval(getNews, 300000);
 
 </script>
 
