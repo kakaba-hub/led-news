@@ -278,28 +278,82 @@ function getNews() {
 
       console.log("Worker 응답:", data);
 
+// 제외할 뉴스 제목 판별
+function shouldExcludeTitle(title) {
+  var value = String(title || "").trim();
+
+  // 제목 시작 부분의 불필요한 유형 제거
+  var excludedPrefixes = [
+    "[게시판]",
+    "[영상]",
+    "[쇼츠]",
+    "[전문]",
+    "[인사]",
+    "[동정]",
+    "[경제스냅]",
+    "[바이오스냅]",
+    "[연합뉴스 이 시각 헤드라인]",
+  ];
+
+  for (var i = 0; i < excludedPrefixes.length; i++) {
+    if (value.indexOf(excludedPrefixes[i]) === 0) {
+      return true;
+    }
+  }
+
+  // 경기 일정, 전적, 순위 등 단순 정보성 제목 제거
+  var excludedPatterns = [
+    /^◇\s*(오늘의|내일의)\s*경기/,
+    /^\[[^\]]*(중간순위|전적)[^\]]*\]/,
+    /^외국환시세/,
+    /^오늘의 국회일정/,
+    /^\[(오늘의 국회일정|내일의 국회일정)\]/
+  ];
+
+  for (var j = 0; j < excludedPatterns.length; j++) {
+    if (excludedPatterns[j].test(value)) {
+      return true;
+    }
+  }
+
+  // [지역명 소식] 형태의 단순 지역 소식 묶음 제거
+  if (/^\[[^\]]+소식\]/.test(value)) {
+    return true;
+  }
+
+  return false;
+}
+
+
       // RSS 객체들을 실제 뉴스 제목 배열로 변환
       function extractTitles(groups) {
-
         var titles = [];
-
+      
         if (!groups || !Array.isArray(groups)) {
           return titles;
         }
-
+      
         for (var i = 0; i < groups.length; i++) {
-
           if (
             groups[i].titles &&
             Array.isArray(groups[i].titles)
           ) {
-
-            titles = titles.concat(groups[i].titles);
-
+            for (var j = 0; j < groups[i].titles.length; j++) {
+              var title = String(groups[i].titles[j] || "").trim();
+      
+              if (!title) continue;
+      
+              // 불필요한 제목 제외
+              if (shouldExcludeTitle(title)) continue;
+      
+              // 중복 제목 제외
+              if (titles.indexOf(title) !== -1) continue;
+      
+              titles.push(title);
+            }
           }
-
         }
-
+      
         return titles;
       }
 
